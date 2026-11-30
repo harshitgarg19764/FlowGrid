@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { ROUTES } from '../../../constants/routes';
 import resourceService from '../resourceService';
@@ -15,10 +15,13 @@ import Icon from '../../../components/ui/Icon';
 const ResourceFormPage = () => {
   const { resourceId } = useParams();
   const navigate = useNavigate();
-  const { activeOrganisation } = useAuth();
+  const location = useLocation();
+  const { user, isAuthenticated, isLoading, activeOrganisation } = useAuth();
 
   const isEditMode = Boolean(resourceId);
-  const orgId = activeOrganisation?.organisationId;
+  const orgId = user?.organisationMemberships?.find(
+    (membership) => membership.organisationId === activeOrganisation?.organisationId
+  )?.organisationId;
 
   const [initialData, setInitialData] = useState(null);
   const [loadingInitial, setLoadingInitial] = useState(isEditMode);
@@ -28,7 +31,7 @@ const ResourceFormPage = () => {
   useEffect(() => {
     let isMounted = true;
 
-    if (isEditMode && resourceId) {
+    if (orgId && isEditMode) {
       const loadResource = async () => {
         try {
           const resource = await resourceService.getResourceById(resourceId);
@@ -48,7 +51,7 @@ const ResourceFormPage = () => {
     return () => {
       isMounted = false;
     };
-  }, [resourceId, isEditMode]);
+  }, [resourceId, isEditMode, orgId]);
 
   const handleSubmit = async (formData) => {
     if (!orgId) {
@@ -75,6 +78,32 @@ const ResourceFormPage = () => {
     }
   };
 
+  if (isLoading || (orgId && loadingInitial)) {
+    return (
+      <div className="workspace">
+        <div className="loading-block">
+          <Loader size="large" text="Loading resource" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="workspace">
+        <EmptyState
+          icon="building"
+          title="Sign in to manage resources"
+          action={
+            <Link to={ROUTES.LOGIN} state={{ from: location }} className="btn btn-primary">
+              Sign in
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+
   if (!orgId) {
     return (
       <div className="workspace">
@@ -88,16 +117,6 @@ const ResourceFormPage = () => {
             </Link>
           }
         />
-      </div>
-    );
-  }
-
-  if (loadingInitial) {
-    return (
-      <div className="workspace">
-        <div className="loading-block">
-          <Loader size="large" text="Loading resource" />
-        </div>
       </div>
     );
   }

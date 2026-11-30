@@ -13,6 +13,17 @@ const resourceSchema = new mongoose.Schema(
     location: { type: String, trim: true },
     pricePerHour: { type: Number, default: 0, min: 0 },
     isFree: { type: Boolean, default: true },
+    currency: {
+      type: String,
+      enum: ['USD', 'EUR', 'GBP', 'INR'],
+      default: 'USD',
+    },
+    accessPolicy: {
+      type: String,
+      enum: ['PUBLIC_AUTHENTICATED', 'MEMBERS_ONLY'],
+      default: 'PUBLIC_AUTHENTICATED',
+    },
+    slotDurationMinutes: { type: Number, enum: [30, 45, 60, 90, 120], default: 60 },
     status: {
       type: String,
       enum: ['AVAILABLE', 'UNAVAILABLE', 'MAINTENANCE'],

@@ -3,6 +3,23 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { validationResult } = require('express-validator');
 const User = require('../models/User');
+const OrganisationMember = require('../models/OrganisationMember');
+
+const getUserWithMemberships = async (user) => {
+  const memberships = await OrganisationMember.find({ userId: user._id })
+    .populate('organisationId', 'name');
+
+  return {
+    ...user.toJSON(),
+    organisationMemberships: memberships
+      .filter((membership) => membership.organisationId)
+      .map(({ organisationId, role }) => ({
+        organisationId: String(organisationId._id),
+        organisationName: organisationId.name,
+        role,
+      })),
+  };
+};
 
 const generateToken = (userId) =>
   jwt.sign({ userId }, process.env.JWT_SECRET, {
@@ -72,7 +89,7 @@ const login = async (req, res, next) => {
 
     res.json({
       success: true,
-      data: { token, user },
+      data: { token, user: await getUserWithMemberships(user) },
       message: 'Login successful',
     });
   } catch (err) {
@@ -87,8 +104,12 @@ const logout = async (req, res) => {
 };
 
 // GET /auth/me
-const me = async (req, res) => {
-  res.json({ success: true, data: req.user });
+const me = async (req, res, next) => {
+  try {
+    res.json({ success: true, data: await getUserWithMemberships(req.user) });
+  } catch (err) {
+    next(err);
+  }
 };
 
 // POST /auth/forgot-password

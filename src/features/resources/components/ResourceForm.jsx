@@ -132,6 +132,9 @@ const ResourceForm = ({
               onChange={handleChange}
               disabled={loading}
             >
+              {initialValues.type && !RESOURCE_TYPES.some(({ value }) => value === initialValues.type) && (
+                <option value={initialValues.type}>{initialValues.type}</option>
+              )}
               {RESOURCE_TYPES.map((type) => (
                 <option key={type.value} value={type.value}>
                   {type.label}

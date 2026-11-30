@@ -1,5 +1,10 @@
 import apiClient from '../../services/api';
 
+const readSession = ({ data }) => {
+  const session = data.data ?? data;
+  return { ...session, accessToken: session.accessToken ?? session.token };
+};
+
 /**
  * Authentication Service
  * Handles user registration, login, logout, and session management
@@ -9,9 +14,12 @@ export const authService = {
   /**
    * Register a new user
    */
-  register: async (userData) => {
-    const response = await apiClient.post('/auth/register', userData);
-    return response.data;
+  register: async ({ firstName, lastName, name, ...credentials }) => {
+    const response = await apiClient.post('/auth/register', {
+      ...credentials,
+      name: name ?? [firstName, lastName].filter(Boolean).join(' '),
+    });
+    return readSession(response);
   },
 
   /**
@@ -19,7 +27,7 @@ export const authService = {
    */
   login: async (credentials) => {
     const response = await apiClient.post('/auth/login', credentials);
-    return response.data;
+    return readSession(response);
   },
 
   /**
@@ -42,7 +50,7 @@ export const authService = {
    */
   getCurrentUser: async () => {
     const response = await apiClient.get('/auth/me');
-    return response.data;
+    return response.data.data ?? response.data;
   },
 
   /**

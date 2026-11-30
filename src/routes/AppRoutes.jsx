@@ -93,8 +93,8 @@ const AppRoutes = () => {
         <Route index element={<Navigate to={ROUTES.ORG_DASHBOARD} replace />} />
         <Route path="dashboard" element={<OrganisationDashboardPage />} />
         <Route path="resources" element={<ManageResourcesPage />} />
-        <Route path="resources/new" element={<ResourceFormPage />} />
-        <Route path="resources/:resourceId/edit" element={<ResourceFormPage />} />
+        <Route path="resources/new" element={<ResourceFormPage key="new" />} />
+        <Route path="resources/:resourceId/edit" element={<ResourceFormPage key="edit" />} />
         <Route path="approvals" element={<ApprovalQueuePage />} />
       </Route>
 

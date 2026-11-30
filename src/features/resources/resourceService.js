@@ -1,5 +1,23 @@
 import apiClient from '../../services/api';
 
+const readData = ({ data }) => data.data ?? data;
+
+const readResource = (resource) => ({
+  ...resource,
+  id: resource.id ?? resource._id,
+  type: resource.type ?? resource.category,
+  isPaid: resource.isPaid ?? !resource.isFree,
+  hourlyRate: resource.hourlyRate ?? resource.pricePerHour,
+  organisationName: resource.organisationName ?? resource.organisationId?.name,
+});
+
+const writeResource = ({ type, isPaid, hourlyRate, ...resource }) => {
+  if (type !== undefined) resource.category = type;
+  if (isPaid === false) resource.pricePerHour = 0;
+  else if (hourlyRate !== undefined) resource.pricePerHour = hourlyRate;
+  return resource;
+};
+
 /**
  * Resource Service
  * Handles resource search, details, availability, and management
@@ -11,7 +29,7 @@ export const resourceService = {
    */
   getResources: async (filters = {}) => {
     const response = await apiClient.get('/resources', { params: filters });
-    return response.data;
+    return readData(response).map(readResource);
   },
 
   /**
@@ -19,7 +37,7 @@ export const resourceService = {
    */
   getResourceById: async (resourceId) => {
     const response = await apiClient.get(`/resources/${resourceId}`);
-    return response.data;
+    return readResource(readData(response));
   },
 
   /**
@@ -38,9 +56,9 @@ export const resourceService = {
   createResource: async (organisationId, resourceData) => {
     const response = await apiClient.post(
       `/organisations/${organisationId}/resources`,
-      resourceData
+      writeResource(resourceData)
     );
-    return response.data;
+    return readResource(readData(response));
   },
 
   /**
@@ -49,9 +67,9 @@ export const resourceService = {
   updateResource: async (organisationId, resourceId, resourceData) => {
     const response = await apiClient.patch(
       `/organisations/${organisationId}/resources/${resourceId}`,
-      resourceData
+      writeResource(resourceData)
     );
-    return response.data;
+    return readResource(readData(response));
   },
 
   /**
@@ -71,7 +89,7 @@ export const resourceService = {
     const response = await apiClient.get(`/organisations/${organisationId}/resources`, {
       params: filters,
     });
-    return response.data;
+    return readData(response).map(readResource);
   },
 };
 
