@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { ROUTES } from '../../constants/routes';
+import notificationService from '../../features/notifications/notificationService';
 import Brand from '../ui/Brand';
 import Icon from '../ui/Icon';
 import ThemeToggle from '../ui/ThemeToggle';
@@ -10,6 +11,8 @@ import './CustomerLayout.css';
 const navItems = [
   { to: ROUTES.APP_RESOURCES, label: 'Catalogue', icon: 'search' },
   { to: ROUTES.APP_BOOKINGS, label: 'My bookings', icon: 'calendar' },
+  { to: ROUTES.APP_WAITLISTS, label: 'Waitlists', icon: 'list' },
+  { to: ROUTES.APP_PAYMENTS, label: 'Payments', icon: 'activity' },
 ];
 
 /**
@@ -20,10 +23,28 @@ const CustomerLayout = () => {
   const { user, logout } = useAuth();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     setMenuOpen(false);
   }, [location.pathname]);
+
+  const fetchUnread = useCallback(async () => {
+    try {
+      const data = await notificationService.getUnreadCount();
+      setUnreadCount(data?.count ?? data?.unreadCount ?? 0);
+    } catch {
+      // silent — badge is non-critical
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchUnread();
+    // Clear badge when user visits notification page
+    if (location.pathname === ROUTES.APP_NOTIFICATIONS) {
+      setUnreadCount(0);
+    }
+  }, [fetchUnread, location.pathname]);
 
   const displayName =
     [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
@@ -61,6 +82,20 @@ const CustomerLayout = () => {
 
           <div className="customer-nav-actions">
             <ThemeToggle />
+
+            {/* Notification bell */}
+            <Link
+              to={ROUTES.APP_NOTIFICATIONS}
+              className="customer-bell"
+              aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+            >
+              <Icon name="bell" size={18} />
+              {unreadCount > 0 && (
+                <span className="customer-bell-badge" aria-hidden="true">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </Link>
 
             <Link to={ROUTES.ORG_DASHBOARD} className="customer-console-link">
               <Icon name="building" size={16} />
